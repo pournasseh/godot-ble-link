@@ -74,3 +74,11 @@ An Open endpoint may transiently report connection in adversarial mismatch scena
 Include phone models, Android and Godot versions, the AAR SHA-256, relevant test IDs, timings and exact reason codes. For failures, provide reproduction steps and narrowly scoped, sanitized application logcat output. Keep raw logs outside the repository and release ZIP. Never publish PSKs, Bluetooth addresses, personal identifiers or signing credentials.
 
 This plan gathers device evidence. It does not replace independent security review or certify compliance, and the RC1 smoke checks do not imply that every scenario above has passed.
+
+## iOS Open Mode qualification (pending physical devices)
+
+- Two iPhones/iPads: permission granted/denied, Bluetooth off/on, manual HOST/JOIN in both directions, AUTO, peer info after greeting.
+- Current Android AAR and iOS: HOST/JOIN in both directions, mixed AUTO including missing or truncated local name, 22-byte greeting, empty messages, simultaneous 200 KB transfers and RPC.
+- Both directions: idle stop, background, radio loss, 20 stop/start cycles, queue saturation and no cross-session replay. Verify host-side disconnect timing and event queue admission.
+- iOS rejects Secure Mode without falling back; Android-to-Android Secure Mode is unchanged.
+- Record OS, devices and failures without addresses or secret material. Do not mark the candidate qualified until these are run.

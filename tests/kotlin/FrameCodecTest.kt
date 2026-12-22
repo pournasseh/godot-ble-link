@@ -15,6 +15,12 @@ fun main() {
         e.frames(ByteArray(22), true, 23).forEach { d.accept(it) }
         return e to d
     }
+    test("iOS and Android Open Mode golden frames") {
+        val encoder = FrameCodec.Encoder()
+        check(encoder.frames(byteArrayOf(0x41, 0x42), true, 23).single().contentEquals(byteArrayOf(2, 0, 0, 0, 0, 0x41, 0x42)))
+        check(encoder.frames(byteArrayOf(-1), false, 23).single().contentEquals(byteArrayOf(4, 0, 0, 0, 1, -1)))
+    }
+    test("cross-platform discovery metadata") { testDiscoveryBeacon() }
     test("22-byte greeting fits default MTU 23") {
         val e = FrameCodec.Encoder(); val d = FrameCodec.Decoder()
         val payload = ByteArray(22) { it.toByte() }

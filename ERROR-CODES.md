@@ -35,3 +35,5 @@ The ACK confirms admission to the remote transport queue only, never RPC executi
 | `security_protocol_error`, `security_sequence_exhausted` | Invalid secure state or exhausted sequence space; terminate and explicitly establish a fresh session. |
 
 Mixed-mode connections may also end with `protocol_error`, `unexpected_hello`, or a normal connection/handshake timeout. No automatic fallback is performed. `start_secure()` returns false for an invalid key length or unsupported backend.
+
+On iOS, `app_backgrounded` ends a foreground-only session; permission refusal reports `permission_denied`. CoreBluetooth setup/write failures use the corresponding generic string code if no Android-style numeric status exists.

@@ -60,10 +60,14 @@ Central and peripheral resources each have their own generation fence. Scan/adve
 
 ## Security boundary and exclusions
 
-The controller owns one optional SessionSecurity per attempt and supplies it to ReliableChannel. Secure mode completes a four-message PSK handshake before admitting CONNECTED and protects the data and ACK paths. Open mode uses the framing in [PROTOCOL.md](PROTOCOL.md). Secure mode is not a standardized authenticated key exchange and requires independent review; see SECURITY.md and SECURE-PROTOCOL.md. No PIN mode, automatic reconnect, native desktop BLE or iOS adapter is added. Desktop fault injection at the real Godot backend remains a separate task.
+The controller owns one optional SessionSecurity per attempt and supplies it to ReliableChannel. Secure mode completes a four-message PSK handshake before admitting CONNECTED and protects the data and ACK paths. Open mode uses the framing in [PROTOCOL.md](PROTOCOL.md). Secure mode is not a standardized authenticated key exchange and requires independent review; see SECURITY.md and SECURE-PROTOCOL.md. No PIN mode, automatic reconnect or native desktop BLE is provided. Experimental foreground iOS Open Mode uses a separate CoreBluetooth adapter (see plugin/ios) with the same GDScript event and framed-message contracts. Secure Mode remains Android-only. Desktop fault injection at the real Godot backend remains a separate task.
 
 ## Verification
 
 Run the standalone Kotlin tests and both Godot headless scripts listed in [README.md](README.md#automated-tests). The Kotlin suites exercise the codec, assembly, queue, reliability, state and security paths without Android dependencies. Desktop emulation tests use a separate TCP backend. Rebuild the AAR after native source changes and use [DEVICE-TEST.md](DEVICE-TEST.md) for physical Bluetooth checks.
 
 The reliable channel retains payload cursors and one pending data frame rather than allocating all fragments. ACK priority cannot replace a rejected retry head. SessionEventQueue reserves terminal slots and never evicts an admitted ordinary message to make room. The central adapter gates setup callbacks by phase. SessionController owns lifecycle and admission. These contracts are exercised by the focused JVM tests.
+
+## iOS
+
+The addon installs an iOS-only descriptor and static arm64 extension during export. The GDScript backend is created lazily on iOS, with single-owner semantics. CoreBluetooth callbacks, event admission, queue reservations and protocol state run on one serial queue. The pure C++ OpenChannel handles framing, ACKs and deadlines independently of Apple's APIs. Cross-platform discovery recognizes the versioned short local-name token; advertising info travels in the greeting. Device qualification is separate from compilation and protocol tests.

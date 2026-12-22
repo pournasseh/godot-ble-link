@@ -219,12 +219,13 @@ internal class SessionController(private val context: Context, private val handl
     private fun stopAdvertising() = discovery.stopAdvertising()
     private fun seen(result: ScanResult) {
         if (!running || role != ROLE_NONE) return
-        // Token and info travel in the scan response; results without it are skipped.
-        val data = result.scanRecord?.getManufacturerSpecificData(COMPANY_ID) ?: return
-        if (data.size !in 5..(5 + MAX_INFO) || data[0] != PROTOCOL) return
-        val peerToken = ((data[1].toLong() and 0xFF) shl 24) or ((data[2].toLong() and 0xFF) shl 16) or
-            ((data[3].toLong() and 0xFF) shl 8) or (data[4].toLong() and 0xFF)
-        val peerInfo = data.copyOfRange(5, data.size)
+        // iOS cannot advertise manufacturer data. Its foreground local name carries
+        // only the V2 election token; the full info still arrives in the greeting.
+        val record = result.scanRecord ?: return
+        val data = record.getManufacturerSpecificData(COMPANY_ID)
+        val discovery = DiscoveryBeacon.parse(data, record.deviceName) ?: return
+        val peerToken = discovery.token
+        val peerInfo = discovery.info
         val id = result.device.address
         val now = SystemClock.elapsedRealtime()
         peers.values.removeAll { now - it.seen > PEER_STALE_MS }

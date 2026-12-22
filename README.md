@@ -2,11 +2,11 @@
 
 # BLE Link
 
-**0.1.0 — RC1** · Godot 4.7 · Android · MIT
+**0.1.0 — RC1** · Godot 4.7 · Android + experimental iOS · MIT
 
-Connect two Android phones over Bluetooth Low Energy without pairing, Wi-Fi, internet or a server. Send ordered whole messages, or use Godot RPCs through `BleMultiplayerPeer`. Desktop TCP emulation lets you develop with two instances on one computer.
+Connect two phones over Bluetooth Low Energy without pairing, Wi-Fi, internet or a server. Send ordered whole messages, or use Godot RPCs through `BleMultiplayerPeer`. Desktop TCP emulation lets you develop with two instances on one computer.
 
-This release candidate includes the complete Kotlin source, a matching prebuilt Android AAR, the Godot addon, a demo and automated tests. The addon version is **0.1.0**; RC1 identifies this candidate package.
+This candidate includes the Kotlin and Objective-C++ sources, the Android AAR, an experimental iOS device/simulator XCFramework, the Godot addon, a demo and automated tests. The addon version is **0.1.0**; RC1 identifies this candidate package.
 
 ## Install in your game
 
@@ -17,7 +17,13 @@ This release candidate includes the complete Kotlin source, a matching prebuilt 
 
 The included AAR is ready to use; compiling the native source is optional. The plugin contributes its Android permissions automatically. Do not add Bluetooth permissions again in the export preset. Keep the addon scripts and AAR together when updating both phones.
 
-Android 7.0 / API 24 or newer is required. At least one phone must support BLE advertising/peripheral mode. iOS and native desktop Bluetooth are not implemented.
+Android 7.0 / API 24 or newer is required. At least one phone must support BLE advertising/peripheral mode. An experimental foreground iOS Open Mode backend and iOS export preset are available (arm64, iOS 15+). Native desktop Bluetooth is not implemented. See [iOS setup and limitations](plugin/ios/README.md).
+
+## Export to iOS (experimental)
+
+Copy the complete addon including the iOS XCFramework and descriptor template; enable BLE Link. Install matching Godot iOS export templates, select the iOS preset, then set the bundle identifier and Apple development team. Export to Xcode to sign and test on physical devices. The plugin adds CoreBluetooth and the Bluetooth permission message automatically.
+
+Use Open Mode only. HOST/JOIN and AUTO are implemented; iOS advertisements cannot contain the same metadata as Android, and AUTO relies on a short best-effort local name. The full peer info is available after the connection. For detailed setup, cross-platform discovery and qualification limits, see [plugin/ios/README.md](plugin/ios/README.md).
 
 ## Send messages
 
@@ -78,7 +84,7 @@ The host is peer 1 and the guest peer 2. All transfer modes share the ordered tr
 
 ## Optional Secure Mode
 
-Open Mode (`start`) is unauthenticated. Android-only `start_secure(shared_key, mode, info)` enables experimental authentication and encryption using the same privately shared, random 32-byte key on both phones. Call it after `prepare()` reports ready and wait for `connected`. Generating a different key independently on each phone does not work. There is no built-in key distribution or automatic fallback to Open Mode. Desktop emulation does not support Secure Mode.
+Open Mode (`start`) is unauthenticated. Android-only `start_secure(shared_key, mode, info)` enables experimental authentication and encryption using the same privately shared, random 32-byte key on both phones. Call it after `prepare()` reports ready and wait for `connected`. Generating a different key independently on each phone does not work. There is no built-in key distribution or automatic fallback to Open Mode. iOS and desktop emulation do not support Secure Mode; calls to start_secure return false on those backends.
 
 Read [Security](SECURITY.md) before using this option. It has not received an independent security audit; a successful phone smoke test does not establish a stable security guarantee. Do not embed a universal key, use a PIN, or log keys.
 

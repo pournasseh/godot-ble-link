@@ -50,3 +50,60 @@ jobs:
           name: ble-link-test-aar
           path: addons/ble_link/bin/ble_link.aar
           if-no-files-found: error
+  ios-build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned bindings and build tool
+        run: |
+          python -m pip install scons==4.9.1
+          git init "$RUNNER_TEMP/godot-cpp"
+          git -C "$RUNNER_TEMP/godot-cpp" remote add origin https://github.com/godotengine/godot-cpp.git
+          git -C "$RUNNER_TEMP/godot-cpp" fetch --depth 1 origin 7d69bf214ce5f4bd2a75ce9047f606bdd536e679
+          git -C "$RUNNER_TEMP/godot-cpp" checkout --detach FETCH_HEAD
+      - name: Test wire protocol and build iOS library
+        run: |
+          bash tests/run_ios_protocol_tests.sh
+          GODOT_CPP_DIR="$RUNNER_TEMP/godot-cpp" bash plugin/ios/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ble-link-ios-device-library
+          path: |
+            addons/ble_link/bin/BleLinkIOS.xcframework
+            addons/ble_link/bin/ble_link_ios.gdextension.in
+          if-no-files-found: error
+  ios-simulator-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install matching Godot editor and iOS export template
+        run: |
+          curl --fail --location --retry 3 https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_macos.universal.zip -o "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          GODOT="$(find "$RUNNER_TEMP/godot" -path '*/Contents/MacOS/Godot' -type f -print -quit)"
+          test -x "$GODOT"
+          echo "GODOT_BIN=$GODOT" >> "$GITHUB_ENV"
+          curl --fail --location --retry 3 https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_export_templates.tpz -o "$RUNNER_TEMP/templates.tpz"
+          templates="$HOME/Library/Application Support/Godot/export_templates/4.7.stable"
+          mkdir -p "$templates"
+          unzip -j "$RUNNER_TEMP/templates.tpz" templates/ios.zip -d "$templates"
+      - uses: actions/setup-python@v5
+        if: runner.arch == 'ARM64'
+        with:
+          python-version: '3.12'
+      - name: Build the missing Apple Silicon Godot simulator engine
+        if: runner.arch == 'ARM64'
+        run: |
+          python -m pip install scons==4.9.1
+          git clone --depth 1 --branch 4.7-stable https://github.com/godotengine/godot.git "$RUNNER_TEMP/godot-engine"
+          cd "$RUNNER_TEMP/godot-engine"
+          scons platform=ios target=template_debug ios_simulator=yes arch=arm64 optimize=none debug_symbols=no -j3
+          echo "GODOT_IOS_SIMULATOR_LIB=$RUNNER_TEMP/godot-engine/bin/libgodot.ios.template_debug.arm64.simulator.a" >> "$GITHUB_ENV"
+      - name: Build, install and launch simulator smoke app
+        run: bash tests/run_ios_simulator_smoke.sh

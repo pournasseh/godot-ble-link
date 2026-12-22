@@ -1,0 +1,10 @@
+import os
+from pathlib import Path
+godot_cpp = Path(os.environ["GODOT_CPP_DIR"]).resolve()
+env = SConscript(str(godot_cpp / "SConstruct"), {
+    "api_version": "4.7",
+    "build_profile": str(Path("build_profile.json").resolve()),
+})
+env.Append(CXXFLAGS=["-fobjc-arc"])
+obj = env.Object("build/ble_ios" + env["suffix"] + ".o", "src/ble_ios.mm")
+Default(obj)

@@ -4,7 +4,7 @@ This document describes Open Mode. The opt-in Secure Mode extension is specified
 
 All characteristic values are bounded by `min(ATT_MTU - 3, 512)`; at the default MTU of 23 that is 20 bytes. GATT RX uses writes with response, TX uses indications. The CCCD must be enabled for indications before greeting. Both endpoints must use compatible addon builds.
 
-Discovery: the service UUID remains the filter. Scan response manufacturer data contains version 2, a big-endian four-byte election token, and 0–22 bytes of publicly visible info. The experimental manufacturer identifier is 0xFFFF; production compliance is an outstanding item.
+Discovery: the service UUID remains the filter. Scan response manufacturer data contains version 2, a big-endian four-byte election token, and 0–22 bytes of publicly visible info. The experimental manufacturer identifier is 0xFFFF; production compliance is an outstanding item. Foreground iOS cannot supply manufacturer data, so it advertises the same service UUID and a local name of B2 followed by six uppercase base-36 digits encoding a nonzero 31-bit election token. The matching Android discovery code recognizes that complete marker if manufacturer data is absent. iOS discovery info is empty until the ordinary greeting. Missing/truncated local names can prevent automatic role election or Android discovery of an iOS host. Explicit iOS JOIN can use a UUID-only advertisement; the wire greeting is still required.
 
 Frame layout: 1-byte kind + 4-byte big-endian sequence/ID + payload. Each direction has its own sequence starting at zero. The sequence increments for every greeting or data frame, with 32-bit wraparound. ACKs use a separate namespace and do not advance the sequence.
 

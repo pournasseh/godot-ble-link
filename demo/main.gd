@@ -189,7 +189,8 @@ func _on_state(state: BleLink.State) -> void:
 
 
 func _on_peer(peer_id: String, info: PackedByteArray, rssi: int) -> void:
-	var label := "%s  (%d dBm)" % [info.get_string_from_utf8(), rssi]
+	var name := info.get_string_from_utf8()
+	var label := "%s  (%d dBm)" % [name if not name.is_empty() else "Nearby player", rssi]
 	for child: Button in _peers.get_children():
 		if child.get_meta("peer") == peer_id:
 			child.text = label

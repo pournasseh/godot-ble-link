@@ -31,6 +31,10 @@ internal class BleCentral(private val context: Context, private val post: (() ->
                 post { if (current == generation && g == gatt) clientConnection(g, status, newState) }
             }
 
+            override fun onServiceChanged(g: BluetoothGatt) {
+                post { if (current == generation && g == gatt && phase == Phase.READY) onFailure("peer_left") }
+            }
+
             override fun onMtuChanged(g: BluetoothGatt, value: Int, status: Int) {
                 post {
                     if (current != generation || g != gatt) return@post

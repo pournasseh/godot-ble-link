@@ -7,7 +7,7 @@ extends Node
 ## both players press the same button and devices link based on signal strength; one side
 ## becomes the host. Messages are framed and acknowledged by the remote transport; failures end the session.
 ## [br][br]
-## Works on Android (exported with Gradle build). On desktop, an emulation links two
+## Works on Android (Gradle build) and foreground iOS (Open Mode). On desktop, an emulation links two
 ## running instances on the same computer over loopback TCP, for development.
 
 ## Result of [method prepare]: ready, unsupported, permission_needed, permission_denied,
@@ -44,6 +44,8 @@ const SECURE_KEY_SIZE := 32
 ## The Android plugin's engine singleton. It must not be "BleLink": engine singletons
 ## are GDScript globals and would hide this class.
 const ANDROID_SINGLETON := "BleLinkAndroid"
+const IOS_BACKEND := "BleLinkIOS"
+const IOS_EXTENSION := "res://addons/ble_link/bin/ble_link_ios.gdextension"
 const _Loopback := preload("res://addons/ble_link/ble_link_loopback.gd")
 const _STATES := {"idle": State.IDLE, "searching": State.SEARCHING, "connecting": State.CONNECTING, "connected": State.CONNECTED}
 
@@ -58,6 +60,8 @@ var is_host := false
 var peer_info := PackedByteArray()
 
 static var _android_owner: WeakRef
+static var _ios_owner: WeakRef
+static var _ios_load_attempted := false
 var _backend: Object
 var _epoch := 0
 var _polling := false
@@ -74,7 +78,7 @@ func is_supported() -> bool:
 func get_status() -> String:
 	var backend := _get_backend()
 	if backend == null:
-		return "busy" if Engine.has_singleton(ANDROID_SINGLETON) else "unsupported"
+		return "busy" if Engine.has_singleton(ANDROID_SINGLETON) or (OS.has_feature("ios") and ClassDB.class_exists(IOS_BACKEND)) else "unsupported"
 	return String(backend.getStatus())
 
 
@@ -189,6 +193,8 @@ func _exit_tree() -> void:
 	stop()
 	if _android_owner != null and _android_owner.get_ref() == self:
 		_android_owner = null
+	if _ios_owner != null and _ios_owner.get_ref() == self:
+		_ios_owner = null
 	_backend = null
 
 
@@ -199,6 +205,17 @@ func _get_backend() -> Object:
 				return null
 			_android_owner = weakref(self)
 			_backend = Engine.get_singleton(ANDROID_SINGLETON)
+		elif OS.has_feature("ios"):
+			if not ClassDB.class_exists(IOS_BACKEND) and not _ios_load_attempted:
+				_ios_load_attempted = true
+				if FileAccess.file_exists(IOS_EXTENSION):
+					GDExtensionManager.load_extension(IOS_EXTENSION)
+			if not ClassDB.class_exists(IOS_BACKEND):
+				return null
+			if _ios_owner != null and _ios_owner.get_ref() != null and _ios_owner.get_ref() != self:
+				return null
+			_ios_owner = weakref(self)
+			_backend = ClassDB.instantiate(IOS_BACKEND)
 		elif desktop_emulation and OS.has_feature("pc"):
 			_backend = _Loopback.new()
 	return _backend

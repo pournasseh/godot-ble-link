@@ -16,3 +16,10 @@ plugin/.kotlin/
 *.jks
 .env
 .DS_Store
+
+# Generated iOS build products. Keep native sources and the matching addon library.
+plugin/ios/build/
+plugin/ios/.sconsign.dblite
+/build/ios/
+*.ipa
+*.xcodeproj/
